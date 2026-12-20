@@ -1,0 +1,8 @@
+pydantic>=2.7
+pydantic-settings>=2.3
+chromadb>=0.5
+sentence-transformers>=3.0
+pypdf>=4.2
+openai>=1.40
+anthropic>=0.34
+pytest>=8.2

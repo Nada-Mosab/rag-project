@@ -5,3 +5,5 @@ vector_db/
 rag_app/chat_history.json
 .DS_Store
 data/documents/*.pdf
+.pytest_cache/
+.vscode/

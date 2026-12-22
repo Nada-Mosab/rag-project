@@ -6,6 +6,7 @@ from rag_app.ingestion import run_ingestion
 from rag_app.llm_client import generate
 from rag_app.memory import WindowMemory
 from rag_app.prompt_builder import build_messages
+from rag_app.query_rewriter import rewrite_question
 from rag_app.retriever import format_context, retrieve
 from rag_app.vector_store import add_chunks, get_collection
 
@@ -38,10 +39,14 @@ def ask(question: str) -> dict:
     """Run the same RAG steps as the CLI, showing each step on the page."""
     memory = st.session_state.memory
     with st.status("أبحث في مكتبتك...") as status:
-        results = retrieve(question)
+        history = memory.get_messages()
+        full_question = rewrite_question(question, history)
+        if full_question != question:
+            st.write(f"فهمت سؤالك: {full_question}")
+        results = retrieve(full_question)
         st.write(f"لقيت أقرب {len(results)} كتب لسؤالك")
         status.update(label="أكتب الرد...")
-        messages = build_messages(question, format_context(results), memory.get_messages())
+        messages = build_messages(full_question, format_context(results), history)
         answer = clean_citations(generate(messages))
         st.write("كتبت الرد من هذه الكتب فقط")
         status.update(label="تم", state="complete")
@@ -57,20 +62,29 @@ def ask(question: str) -> dict:
             "title": card.get("العنوان", result.chunk.source),
             "author": card.get("المؤلف", ""),
             "score": result.score,
+            "keywords": result.keyword_score,
             "used": f"[{number}]" in answer,
         })
-    return {"role": "assistant", "content": answer, "books": books}
+    understood = full_question if full_question != question else ""
+    return {"role": "assistant", "content": answer, "books": books, "understood": understood}
 
 
 def show_message(message: dict) -> None:
     with st.chat_message(message["role"], avatar=AVATARS[message["role"]]):
+        if message.get("understood"):
+            st.caption(f"فهمت سؤالك: {message['understood']}")
         st.markdown(message["content"])
         if message.get("books"):
             with st.expander("الكتب اللي رجع لها البحث"):
+                st.caption("البحث يجيب أقرب الكتب، ثم يقرأ المساعد بطاقاتها ويختار منها الأنسب لسؤالك.")
                 for book in message["books"]:
                     used = " :green-badge[مذكور في الرد]" if book["used"] else ""
                     st.markdown(f"**[{book['number']}] {book['title']}**{used}")
-                    st.caption(f"{book['author']} · درجة التشابه {book['score']:.2f}")
+                    meaning = book["score"] - book["keywords"]
+                    st.caption(
+                        f"{book['author']} · الدرجة {book['score']:.2f}"
+                        f" (المعنى {meaning:.2f} + الكلمات {book['keywords']:.2f})"
+                    )
 
 
 st.set_page_config(page_title="MyShelf AI", page_icon=":material/menu_book:")

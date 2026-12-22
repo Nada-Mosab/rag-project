@@ -4,6 +4,7 @@ from rag_app.ingestion import run_ingestion
 from rag_app.llm_client import generate
 from rag_app.memory import WindowMemory
 from rag_app.prompt_builder import build_messages
+from rag_app.query_rewriter import rewrite_question
 from rag_app.retriever import format_context, retrieve
 from rag_app.vector_store import add_chunks, reset_collection
 
@@ -29,9 +30,10 @@ def chat() -> None:
         if question.lower() in ("exit", "quit"):
             break
 
-        context = format_context(retrieve(question))
         history = memory.get_messages()
-        answer = generate(build_messages(question, context, history))
+        full_question = rewrite_question(question, history)
+        context = format_context(retrieve(full_question))
+        answer = generate(build_messages(full_question, context, history))
         print(f"\nMyShelf: {answer}")
 
         memory.add("user", question)

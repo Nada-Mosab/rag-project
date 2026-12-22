@@ -13,6 +13,7 @@ class Chunk(BaseModel):
 class RetrievedChunk(BaseModel):
     chunk: Chunk
     score: float
+    keyword_score: float = 0.0
 
 
 class ChatMessage(BaseModel):

@@ -6,3 +6,4 @@ pypdf>=4.2
 openai>=1.40
 anthropic>=0.34
 pytest>=8.2
+streamlit>=1.50

@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#2F5D50"
+backgroundColor = "#FBF8F2"
+secondaryBackgroundColor = "#F1EADD"
+textColor = "#2B2B26"
+font = "Almarai:https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&display=swap"
+
+[browser]
+gatherUsageStats = false
